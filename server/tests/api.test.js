@@ -95,7 +95,13 @@ test("End-to-end MongoDB CRUD, validation & aggregation (runs when MONGO_URI is 
     assert.equal(updRes.status, 200);
     assert.equal(updRes.body.issue.status, "done");
 
-    // 6. Add Comment
+    // 6. Reject empty comment (400) & Add valid Comment (201)
+    const badComment = await request(app).post(`/api/issues/${issueId}/comments`).send({
+      author: "QA Bot",
+      text: "   ",
+    });
+    assert.equal(badComment.status, 400);
+
     const cRes = await request(app).post(`/api/issues/${issueId}/comments`).send({
       author: "QA Bot",
       text: "Looks solid",

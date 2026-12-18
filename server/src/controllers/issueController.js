@@ -170,21 +170,30 @@ export const updateIssue = asyncHandler(async (req, res) => {
 });
 
 /**
- * POST /api/issues/:id/comments — Append a triage comment to an issue.
+ * POST /api/issues/:id/comments — Atomically append a triage comment to an issue.
  */
 export const addComment = asyncHandler(async (req, res) => {
   const { author, text } = req.body;
-  const issue = await Issue.findById(req.params.id);
+  if (!text || !String(text).trim()) {
+    throw new AppError("Comment text is required", 400);
+  }
+
+  const issue = await Issue.findByIdAndUpdate(
+    req.params.id,
+    {
+      $push: {
+        comments: {
+          author: author?.trim() || "Team Member",
+          text: String(text).trim(),
+        },
+      },
+    },
+    { new: true, runValidators: true }
+  ).populate("project", "name key");
+
   if (!issue) {
     throw new AppError("Issue not found", 404);
   }
-
-  issue.comments.push({
-    author: author?.trim() || "Team Member",
-    text,
-  });
-  await issue.save();
-  await issue.populate("project", "name key");
 
   res.status(201).json({ issue });
 });
