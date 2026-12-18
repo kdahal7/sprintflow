@@ -2,6 +2,11 @@
 
 **SprintFlow** is a full-stack **MERN** (MongoDB, Express.js, React.js, Node.js) engineering task and bug-triage workspace designed to help small engineering teams organize projects, prioritize defects, track workflow transitions (`To Do → In Progress → In Review → Done`), and collaborate via triage comments and resolution notes.
 
+### Live Demo
+- **Frontend (Vercel):** https://sprintflow-green.vercel.app/
+- **Backend API Health (Render):** https://sprintflow-2kta.onrender.com/api/health  
+  *(Note: The Render free-tier backend may take ~30 seconds to wake up on the very first request after idle.)*
+
 ---
 
 ## Practical Problem Solved
@@ -153,6 +158,21 @@ npm run dev
 ```
 
 Open **`http://localhost:5173`** in your browser and verify the header pill shows **`MongoDB: Connected`**.
+
+---
+
+## Testing & Debugging
+
+- **Automated API & Integration Suite (`server/tests/api.test.js`):** Uses Node's built-in `node:test` runner and `supertest` (**5/5 passing** against live MongoDB Atlas):
+  1. `/api/health` structured DB connectivity status
+  2. `404` JSON fallback for unknown routes
+  3. `400` validation for malformed MongoDB `ObjectId` route parameters
+  4. `400` validation for invalid project IDs in body/query filters
+  5. End-to-end MongoDB CRUD, duplicate project key (`409`), enum validation (`400`), whitespace comment rejection (`400`), atomic comment `$push` (`201`), aggregation `/api/issues/summary` (`200`), and cascade delete
+- **Bugs Identified & Fixed During Development:**
+  - **Test key regex mismatch (`api.test.js`):** Initial test suite generated alphanumeric keys (`TST...`), triggering a `400` from the `[A-Z]{2,6}` schema rule; updated test generator to emit uppercase letters.
+  - **Non-atomic comment push (`issueController.js`):** Replaced `comments.push()` + `.save()` with atomic `Issue.findByIdAndUpdate(..., { $push: ... })` + whitespace validation to prevent concurrent comment overwrites.
+  - **Production CORS alignment:** Verified live Vercel → Render cross-origin headers and configured `CLIENT_ORIGIN` on Render for `https://sprintflow-green.vercel.app`.
 
 ---
 
